@@ -5,4 +5,4 @@ math_registry = TaskRegistry()
 math_registry.add_task("fib", fib)
 math_registry.add_task("factorial", factorial)
 
-print(math_registry.get_task("fib")(9))
+func, is_async = math_registry.get_task("fib")

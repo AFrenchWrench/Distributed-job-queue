@@ -1,11 +1,12 @@
-from types import FunctionType
+from collections.abc import Callable
+from inspect import iscoroutinefunction
 
-from exceptions import DuplicateTask
+from exceptions import DuplicateTask, TaskDoesNotExist
 
 
 class TaskRegistry:
     def __init__(self):
-        self.tasks: dict[str:FunctionType] = {}
+        self._tasks: dict[str, Callable] = {}
 
     @staticmethod
     def validate_task_name_type(task_name: str):
@@ -13,48 +14,51 @@ class TaskRegistry:
             raise TypeError("Task name should be str")
 
     @staticmethod
-    def validate_task_type(task: FunctionType):
-        if not isinstance(task, FunctionType):
-            raise TypeError("Task should be a callable function")
+    def validate_task_type(task: Callable):
+        if not isinstance(task, Callable):
+            raise TypeError("Task should be a callable")
 
-    def add_task(self, task_name: str, task: FunctionType):
+    def add_task(self, task_name: str, task: Callable):
         self.validate_task_name_type(task_name)
         self.validate_task_type(task)
 
-        if task_name in self.tasks.keys():
+        if task_name in self._tasks:
             raise DuplicateTask(
                 f"Task name: {task_name} already exists within this registry."
             )
 
-        self.tasks[task_name] = task
+        self._tasks[task_name] = task
 
-    def update_task(self, task_name: str, task: FunctionType):
+    def update_task(self, task_name: str, task: Callable):
         self.validate_task_name_type(task_name)
         self.validate_task_type(task)
 
-        if task_name not in self.tasks.keys():
-            raise DuplicateTask(
+        if task_name not in self._tasks:
+            raise TaskDoesNotExist(
                 f"Task name: {task_name} does not exists within this registry."
             )
 
-        self.tasks[task_name] = task
-
-        self.tasks[task_name] = task
+        self._tasks[task_name] = task
 
     def delete_task(self, task_name: str):
         self.validate_task_name_type(task_name)
 
-        if task_name not in self.tasks.keys():
-            raise DuplicateTask(
+        if task_name not in self._tasks:
+            raise TaskDoesNotExist(
                 f"Task name: {task_name} does not exists within this registry."
             )
 
-        del self.tasks[task_name]
+        del self._tasks[task_name]
 
-    def get_task(self, task_name: str) -> FunctionType:
-        if task_name not in self.tasks.keys():
-            raise DuplicateTask(
+    def get_task(self, task_name: str):
+        self.validate_task_name_type(task_name)
+
+        if task_name not in self._tasks:
+            raise TaskDoesNotExist(
                 f"Task name: {task_name} does not exists within this registry."
             )
 
-        return self.tasks[task_name]
+        task = self._tasks[task_name]
+        is_async = iscoroutinefunction(task)
+
+        return task, is_async
