@@ -1,0 +1,2 @@
+class DuplicateTask(Exception):
+    pass
